@@ -8,9 +8,11 @@ import {
   Check,
   CheckCircle2,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import { AppState } from '../types';
 import { STUDENT_AVATARS, getAvatarById, AvatarGraphic } from '../data/avatars';
+import { Footer } from './Footer';
 
 interface SettingsViewProps {
   state: AppState;
@@ -268,6 +270,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
+      {/* Local Storage & Privacy Transparency Notice */}
+      <div className="bg-[#FAF6F0] dark:bg-[#221F1C] border border-[#E8E2D9] dark:border-[#2E2924] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-2.5">
+        <h3 className="text-sm font-bold text-[#2B2622] dark:text-[#EDE8E1] flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#5B6B4E]" />
+          <span>Local Storage &amp; Privacy Notice</span>
+        </h3>
+        <p className="text-xs text-[#6E655F] dark:text-[#A8A199] leading-relaxed">
+          This study planner operates <strong>100% client-side</strong> without accounts, logins, or remote database tracking. Your syllabus progress, marks, notes, and preferences are stored exclusively in your browser&apos;s <code className="text-[#C65D3B] dark:text-[#D96D4B] font-mono px-1 py-0.5 bg-[#EBE4D8] dark:bg-[#282420] rounded-sm">localStorage</code>.
+        </p>
+        <p className="text-[11px] text-[#8C827A] dark:text-[#807871] leading-relaxed">
+          <strong>Security note:</strong> Browser local storage is unencrypted web storage. Anyone with physical access to your browser profile can view this data. Do not store sensitive passwords or confidential personal records in notes.
+        </p>
+      </div>
+
       {/* Reset Academic Data */}
       <div className="bg-[#FAF6F0] dark:bg-[#221F1C] border border-[#E8E2D9] dark:border-[#2E2924] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
         <h3 className="text-sm font-bold text-[#C65D3B] flex items-center gap-2">
@@ -335,6 +351,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Footer Attribution Card */}
+      <Footer />
     </div>
   );
 };

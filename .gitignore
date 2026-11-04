@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local development and test artifacts
+.aistudio/
+.playwright-cli/
+.vscode/
+.idea/
+*.tsbuildinfo
+

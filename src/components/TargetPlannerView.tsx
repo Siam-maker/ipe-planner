@@ -5,6 +5,7 @@ import { getCourseKey } from '../data/curriculum';
 import { calculateTargetPlan } from '../utils/calculator';
 import { exportElementToPdf } from '../utils/pdfExport';
 import { DownloadPdfButton } from './DownloadPdfButton';
+import { Footer } from './Footer';
 
 interface TargetPlannerViewProps {
   level: number;
@@ -301,6 +302,8 @@ export const TargetPlannerView: React.FC<TargetPlannerViewProps> = ({
         })}
       </div>
       </div>
+
+      <Footer />
     </div>
   );
 };

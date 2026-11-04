@@ -12,9 +12,160 @@ export interface ExportPdfOptions {
 }
 
 /**
+ * Creates the formal academic report header using secure DOM methods.
+ * Prevents XSS injection from studentName or reportTitle.
+ */
+export function createSecureReportHeader(
+  reportTitle: string,
+  studentName: string,
+  level: number,
+  term: number
+): HTMLElement {
+  const header = document.createElement('div');
+  header.style.borderBottom = '2px solid #C65D3B';
+  header.style.paddingBottom = '16px';
+  header.style.marginBottom = '24px';
+  header.style.display = 'flex';
+  header.style.alignItems = 'center';
+  header.style.justifyContent = 'space-between';
+
+  // Left column: Branding and Title
+  const leftCol = document.createElement('div');
+
+  const titleRow = document.createElement('div');
+  titleRow.style.display = 'flex';
+  titleRow.style.alignItems = 'center';
+  titleRow.style.gap = '8px';
+
+  const brandTitle = document.createElement('span');
+  brandTitle.style.fontSize = '20px';
+  brandTitle.style.fontWeight = '800';
+  brandTitle.style.color = '#2B2622';
+  brandTitle.style.letterSpacing = '-0.5px';
+  brandTitle.textContent = 'IPE Study Planner';
+
+  const badge = document.createElement('span');
+  badge.style.backgroundColor = '#EBE4D8';
+  badge.style.color = '#C65D3B';
+  badge.style.fontWeight = '700';
+  badge.style.fontSize = '11px';
+  badge.style.padding = '2px 8px';
+  badge.style.borderRadius = '4px';
+  badge.style.border = '1px solid #DCD3C5';
+  badge.style.fontFamily = 'monospace';
+  badge.textContent = 'BUET';
+
+  titleRow.appendChild(brandTitle);
+  titleRow.appendChild(badge);
+
+  const dept = document.createElement('p');
+  dept.style.margin = '4px 0 0 0';
+  dept.style.fontSize = '12px';
+  dept.style.color = '#6E655F';
+  dept.style.fontWeight = '500';
+  dept.textContent = 'Department of Industrial & Production Engineering · BUET';
+
+  const h1 = document.createElement('h1');
+  h1.style.margin = '8px 0 0 0';
+  h1.style.fontSize = '18px';
+  h1.style.fontWeight = '700';
+  h1.style.color = '#C65D3B';
+  h1.textContent = reportTitle;
+
+  leftCol.appendChild(titleRow);
+  leftCol.appendChild(dept);
+  leftCol.appendChild(h1);
+
+  // Right column: Student Metadata
+  const rightCol = document.createElement('div');
+  rightCol.style.textAlign = 'right';
+  rightCol.style.fontSize = '11px';
+  rightCol.style.color = '#6E655F';
+  rightCol.style.lineHeight = '1.5';
+
+  const studentDiv = document.createElement('div');
+  const studentLabel = document.createElement('strong');
+  studentLabel.textContent = 'Student: ';
+  const studentVal = document.createElement('span');
+  studentVal.style.color = '#2B2622';
+  studentVal.style.fontWeight = '600';
+  studentVal.textContent = studentName || 'Adam';
+  studentDiv.appendChild(studentLabel);
+  studentDiv.appendChild(studentVal);
+
+  const termDiv = document.createElement('div');
+  const termLabel = document.createElement('strong');
+  termLabel.textContent = 'Academic Term: ';
+  const termVal = document.createElement('span');
+  termVal.style.color = '#2B2622';
+  termVal.style.fontWeight = '600';
+  termVal.textContent = `Level ${level}, Term ${term === 1 ? 'I' : 'II'}`;
+  termDiv.appendChild(termLabel);
+  termDiv.appendChild(termVal);
+
+  const genDiv = document.createElement('div');
+  const genLabel = document.createElement('strong');
+  genLabel.textContent = 'Generated: ';
+  const genVal = document.createElement('span');
+  genVal.textContent = new Date().toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+  genDiv.appendChild(genLabel);
+  genDiv.appendChild(genVal);
+
+  rightCol.appendChild(studentDiv);
+  rightCol.appendChild(termDiv);
+  rightCol.appendChild(genDiv);
+
+  header.appendChild(leftCol);
+  header.appendChild(rightCol);
+
+  return header;
+}
+
+/**
+ * Creates the formal academic report footer using secure DOM methods.
+ */
+export function createSecureReportFooter(): HTMLElement {
+  const footer = document.createElement('div');
+  footer.style.marginTop = '32px';
+  footer.style.paddingTop = '14px';
+  footer.style.borderTop = '1px solid #E2DACF';
+  footer.style.display = 'flex';
+  footer.style.justifyContent = 'space-between';
+  footer.style.alignItems = 'center';
+  footer.style.fontSize = '10px';
+  footer.style.color = '#8C827A';
+
+  const left = document.createElement('span');
+  left.textContent = 'BUET Department of Industrial & Production Engineering · IPE Study Planner';
+
+  const right = document.createElement('span');
+  right.textContent = 'Official Student Record Export';
+
+  footer.appendChild(left);
+  footer.appendChild(right);
+
+  return footer;
+}
+
+/**
+ * Sanitizes an exported filename to prevent path traversal or filesystem issues.
+ */
+export function sanitizePdfFileName(fileName: string): string {
+  const cleaned = (fileName || 'buet_ipe_export.pdf')
+    .replace(/[/\\?%*:|"<>]/g, '_')
+    .replace(/\.{2,}/g, '_')
+    .trim();
+  return cleaned.endsWith('.pdf') ? cleaned : `${cleaned}.pdf`;
+}
+
+/**
  * Captures an HTML element and exports it as a clean, high-resolution A4 PDF document.
- * Correctly reads live user inputs (grades, marks, checkboxes, text fields) from the original DOM
- * and replaces interactive controls with formal academic print representations.
+ * Safely reads live user inputs and replaces interactive controls with formal academic print representations.
+ * Strictly uses safe DOM construction (no innerHTML) to prevent XSS.
  */
 export async function exportElementToPdf({
   element,
@@ -31,7 +182,7 @@ export async function exportElementToPdf({
   const clone = element.cloneNode(true) as HTMLElement;
   const cloneFormElements = Array.from(clone.querySelectorAll<HTMLElement>('input, select, textarea'));
 
-  // 1. Convert all form controls into clean, permanent text/badges based on live inputs
+  // 1. Convert all form controls into clean, permanent text/badges using secure DOM creation
   origFormElements.forEach((orig, idx) => {
     const cln = cloneFormElements[idx];
     if (!cln) return;
@@ -45,25 +196,54 @@ export async function exportElementToPdf({
       const replacement = document.createElement('div');
       replacement.style.display = 'inline-block';
 
-      // Check if this is a GPA grade dropdown (e.g. "Select Grade" or "A+ · 4.00")
       if (
         !selectedValue ||
         selectedText.toLowerCase().includes('select grade') ||
         selectedValue === ''
       ) {
-        replacement.innerHTML = `
-          <span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600; font-family: monospace; background-color: #EBE4D8; color: #8C827A; border: 1px solid #DCD3C5;">
-            Not Graded
-          </span>
-        `;
+        const badge = document.createElement('span');
+        badge.style.display = 'inline-flex';
+        badge.style.alignItems = 'center';
+        badge.style.padding = '4px 10px';
+        badge.style.borderRadius = '8px';
+        badge.style.fontSize = '11px';
+        badge.style.fontWeight = '600';
+        badge.style.fontFamily = 'monospace';
+        badge.style.backgroundColor = '#EBE4D8';
+        badge.style.color = '#8C827A';
+        badge.style.border = '1px solid #DCD3C5';
+        badge.textContent = 'Not Graded';
+        replacement.appendChild(badge);
       } else {
-        // User entered grade - display prominently as requested
-        replacement.innerHTML = `
-          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; font-family: monospace; background-color: #F8ECE8; color: #A64525; border: 1.5px solid #C65D3B;">
-            <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: #C65D3B;"></span>
-            <span>Grade: <strong>${selectedText}</strong></span>
-          </span>
-        `;
+        const badge = document.createElement('span');
+        badge.style.display = 'inline-flex';
+        badge.style.alignItems = 'center';
+        badge.style.gap = '6px';
+        badge.style.padding = '4px 12px';
+        badge.style.borderRadius = '8px';
+        badge.style.fontSize = '12px';
+        badge.style.fontWeight = '800';
+        badge.style.fontFamily = 'monospace';
+        badge.style.backgroundColor = '#F8ECE8';
+        badge.style.color = '#A64525';
+        badge.style.border = '1.5px solid #C65D3B';
+
+        const dot = document.createElement('span');
+        dot.style.display = 'inline-block';
+        dot.style.width = '6px';
+        dot.style.height = '6px';
+        dot.style.borderRadius = '50%';
+        dot.style.backgroundColor = '#C65D3B';
+        badge.appendChild(dot);
+
+        const textWrapper = document.createElement('span');
+        textWrapper.textContent = 'Grade: ';
+        const strong = document.createElement('strong');
+        strong.textContent = selectedText;
+        textWrapper.appendChild(strong);
+        badge.appendChild(textWrapper);
+
+        replacement.appendChild(badge);
       }
 
       cln.parentNode?.replaceChild(replacement, cln);
@@ -73,40 +253,47 @@ export async function exportElementToPdf({
         const replacement = document.createElement('span');
         replacement.style.display = 'inline-flex';
         replacement.style.alignItems = 'center';
+        replacement.style.gap = '4px';
         replacement.style.fontSize = '11px';
 
+        const icon = document.createElement('span');
+        const label = document.createElement('span');
+
         if (isChecked) {
-          replacement.innerHTML = `
-            <span style="display: inline-flex; align-items: center; gap: 4px; color: #5B6B4E; font-weight: 700;">
-              <span style="color: #5B6B4E; font-weight: 900;">✓</span> Completed
-            </span>
-          `;
+          replacement.style.color = '#5B6B4E';
+          replacement.style.fontWeight = '700';
+          icon.style.fontWeight = '900';
+          icon.textContent = '✓';
+          label.textContent = ' Completed';
         } else {
-          replacement.innerHTML = `
-            <span style="display: inline-flex; align-items: center; gap: 4px; color: #8C827A; font-weight: 500;">
-              <span style="color: #8C827A;">○</span> Pending
-            </span>
-          `;
+          replacement.style.color = '#8C827A';
+          replacement.style.fontWeight = '500';
+          icon.textContent = '○';
+          label.textContent = ' Pending';
         }
+        replacement.appendChild(icon);
+        replacement.appendChild(label);
         cln.parentNode?.replaceChild(replacement, cln);
       } else {
         // Text / Number input (CT marks, attendance %, target GPA)
         const val = orig.value.trim();
         const replacement = document.createElement('span');
         replacement.style.display = 'inline-block';
+        replacement.style.fontFamily = 'monospace';
 
         if (val) {
-          replacement.innerHTML = `
-            <span style="font-family: monospace; font-weight: 800; font-size: 13px; color: #2B2622; background-color: #F2EEE6; padding: 2px 8px; border-radius: 6px; border: 1px solid #DCD3C5; display: inline-block;">
-              ${val}
-            </span>
-          `;
+          replacement.style.fontWeight = '800';
+          replacement.style.fontSize = '13px';
+          replacement.style.color = '#2B2622';
+          replacement.style.backgroundColor = '#F2EEE6';
+          replacement.style.padding = '2px 8px';
+          replacement.style.borderRadius = '6px';
+          replacement.style.border = '1px solid #DCD3C5';
+          replacement.textContent = val;
         } else {
-          replacement.innerHTML = `
-            <span style="font-family: monospace; font-size: 12px; color: #8C827A;">
-              —
-            </span>
-          `;
+          replacement.style.fontSize = '12px';
+          replacement.style.color = '#8C827A';
+          replacement.textContent = '—';
         }
         cln.parentNode?.replaceChild(replacement, cln);
       }
@@ -144,38 +331,12 @@ export async function exportElementToPdf({
   printWrapper.style.boxSizing = 'border-box';
   printWrapper.style.zIndex = '-9999';
 
-  // Formal Academic Document Header
-  const headerHtml = `
-    <div style="border-bottom: 2px solid #C65D3B; padding-bottom: 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
-      <div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 20px; font-weight: 800; color: #2B2622; letter-spacing: -0.5px;">IPE Study Planner</span>
-          <span style="background-color: #EBE4D8; color: #C65D3B; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 4px; border: 1px solid #DCD3C5; font-family: monospace;">BUET</span>
-        </div>
-        <p style="margin: 4px 0 0 0; font-size: 12px; color: #6E655F; font-weight: 500;">Department of Industrial & Production Engineering · BUET</p>
-        <h1 style="margin: 8px 0 0 0; font-size: 18px; font-weight: 700; color: #C65D3B;">${reportTitle}</h1>
-      </div>
-      <div style="text-align: right; font-size: 11px; color: #6E655F; line-height: 1.5;">
-        <div><strong>Student:</strong> <span style="color: #2B2622; font-weight: 600;">${studentName}</span></div>
-        <div><strong>Academic Term:</strong> <span style="color: #2B2622; font-weight: 600;">Level ${level}, Term ${term === 1 ? 'I' : 'II'}</span></div>
-        <div><strong>Generated:</strong> <span>${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span></div>
-      </div>
-    </div>
-  `;
+  // Securely construct header and footer DOM nodes
+  const headerEl = createSecureReportHeader(reportTitle, studentName, level, term);
+  const footerEl = createSecureReportFooter();
 
-  // Formal Academic Document Footer
-  const footerHtml = `
-    <div style="margin-top: 32px; padding-top: 14px; border-top: 1px solid #E2DACF; display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #8C827A;">
-      <span>BUET Department of Industrial & Production Engineering · IPE Study Planner</span>
-      <span>Official Student Record Export</span>
-    </div>
-  `;
-
-  printWrapper.innerHTML = headerHtml;
+  printWrapper.appendChild(headerEl);
   printWrapper.appendChild(clone);
-
-  const footerEl = document.createElement('div');
-  footerEl.innerHTML = footerHtml;
   printWrapper.appendChild(footerEl);
 
   document.body.appendChild(printWrapper);
@@ -220,8 +381,9 @@ export async function exportElementToPdf({
       heightLeft -= pagePrintHeight;
     }
 
-    // Trigger download
-    pdf.save(fileName);
+    // Trigger download with sanitized filename
+    const safeName = sanitizePdfFileName(fileName);
+    pdf.save(safeName);
   } finally {
     // Clean up temporary DOM element
     if (document.body.contains(printWrapper)) {
@@ -229,3 +391,4 @@ export async function exportElementToPdf({
     }
   }
 }
+
