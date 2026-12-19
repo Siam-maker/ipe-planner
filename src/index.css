@@ -135,6 +135,77 @@ body {
   scrollbar-width: none;
 }
 
+/* Custom warm editorial range slider for 8-Term CGPA estimator */
+input[type="range"].cgpa-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].cgpa-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FAF6F0;
+  border: 2.5px solid #C65D3B;
+  box-shadow: 0 1px 4px rgba(43, 38, 34, 0.25);
+  cursor: grab;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+input[type="range"].cgpa-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 5px rgba(198, 93, 59, 0.16);
+}
+
+input[type="range"].cgpa-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.08);
+  box-shadow: 0 0 0 7px rgba(198, 93, 59, 0.24);
+}
+
+input[type="range"].cgpa-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #FAF6F0;
+  border: 2.5px solid #C65D3B;
+  box-shadow: 0 1px 4px rgba(43, 38, 34, 0.25);
+  cursor: grab;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease;
+}
+
+input[type="range"].cgpa-slider::-moz-range-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 5px rgba(198, 93, 59, 0.16);
+}
+
+.dark input[type="range"].cgpa-slider::-webkit-slider-thumb {
+  background: #201D1A;
+  border-color: #D96D4B;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+
+.dark input[type="range"].cgpa-slider::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 0 5px rgba(217, 109, 75, 0.2);
+}
+
+.dark input[type="range"].cgpa-slider::-moz-range-thumb {
+  background: #201D1A;
+  border-color: #D96D4B;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+}
+
+input[type="range"].cgpa-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgba(198, 93, 59, 0.28);
+}
+
 /* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,

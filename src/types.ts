@@ -67,4 +67,6 @@ export interface AppState {
   ctMarks: Record<string, string>;
   // Expanded subjects in syllabus: key = "level-term|code" -> boolean
   expandedSubjects: Record<string, boolean>;
+  // 8-Term estimated GPAs: key = "level-term" (e.g. "1-1") -> GPA string "0.00"–"4.00"
+  termGpas?: Record<string, string>;
 }

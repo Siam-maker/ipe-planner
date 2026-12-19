@@ -31,6 +31,7 @@ export const INITIAL_STATE: AppState = {
   attendanceDirectMarks: {},
   ctMarks: {},
   expandedSubjects: {},
+  termGpas: {},
 };
 
 const VALID_TABS: ReadonlySet<TabKey> = new Set([
@@ -205,6 +206,17 @@ export function normalizeState(raw: any): AppState {
     return typeof v === 'boolean' ? v : Boolean(v);
   });
 
+  // 8-Term GPAs: key format "1-1" .. "4-2", value clamped 0.00 to 4.00
+  const termGpas = sanitizeDictionary<string>(raw.termGpas, 16, 10, (v) => {
+    if (typeof v !== 'string' && typeof v !== 'number') return null;
+    const str = String(v).trim();
+    if (!str) return null;
+    const n = Number(str);
+    return !isNaN(n) && isFinite(n) && n >= 0 && n <= 4
+      ? (Math.round(n * 100) / 100).toFixed(2)
+      : null;
+  });
+
   return {
     level,
     term,
@@ -223,6 +235,7 @@ export function normalizeState(raw: any): AppState {
     attendanceDirectMarks,
     ctMarks,
     expandedSubjects,
+    termGpas,
   };
 }
 

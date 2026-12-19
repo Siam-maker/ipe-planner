@@ -5,7 +5,9 @@ import {
   calculateCTMarks,
   calculateFinalNeeded,
   calculateGpa,
+  calculateCumulativeCgpa,
   calculateTargetPlan,
+  ALL_TERM_DEFS,
 } from './calculator';
 import { normalizeState, parseBackupJson } from './storage';
 import { Course } from '../types';
@@ -151,4 +153,49 @@ test('parseBackupJson validates and parses both v2 and legacy backup JSON', () =
   const invalid = parseBackupJson('not json');
   assert.equal(invalid, null);
 });
+
+test('calculateCumulativeCgpa handles partial terms, weighted BUET credits, and equal mode', () => {
+  assert.equal(ALL_TERM_DEFS.length, 8);
+
+  // Empty state returns null cgpa
+  const empty = calculateCumulativeCgpa({}, 'weighted');
+  assert.equal(empty.cgpa, null);
+  assert.equal(empty.includedTermsCount, 0);
+
+  // Partial 2 terms: 1-1 (20.25 cr) = 3.80, 1-2 (21.25 cr) = 3.60
+  const c1 = ALL_TERM_DEFS.find((d) => d.key === '1-1')!.gradedCredits;
+  const c2 = ALL_TERM_DEFS.find((d) => d.key === '1-2')!.gradedCredits;
+  const expectedWeighted = Math.round(((c1 * 3.8 + c2 * 3.6) / (c1 + c2)) * 100) / 100;
+
+  const weighted = calculateCumulativeCgpa({ '1-1': '3.80', '1-2': '3.60' }, 'weighted');
+  assert.equal(weighted.includedTermsCount, 2);
+  assert.equal(weighted.cgpa, expectedWeighted);
+  assert.equal(weighted.honorsEligible, false);
+
+  const equal = calculateCumulativeCgpa({ '1-1': '3.80', '1-2': '3.60' }, 'equal');
+  assert.equal(equal.cgpa, 3.7);
+
+  // Honors standing check
+  const honors = calculateCumulativeCgpa({ '1-1': '3.85', '2-1': '3.90' }, 'weighted');
+  assert.equal(honors.honorsEligible, true);
+  assert.equal(honors.standing, 'First Class with Honors');
+});
+
+test('normalizeState validates and clamps termGpas safely', () => {
+  const state = normalizeState({
+    termGpas: {
+      '1-1': '3.756',
+      '1-2': 3.5,
+      '2-1': '9.99', // invalid (>4), dropped
+      '2-2': 'abc', // invalid, dropped
+      '__proto__': '4.00', // blocked
+    },
+  });
+  assert.equal(state.termGpas?.['1-1'], '3.76');
+  assert.equal(state.termGpas?.['1-2'], '3.50');
+  assert.equal(state.termGpas?.['2-1'], undefined);
+  assert.equal(state.termGpas?.['2-2'], undefined);
+  assert.equal(state.termGpas?.['__proto__'], undefined);
+});
+
 

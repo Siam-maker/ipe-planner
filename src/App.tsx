@@ -248,6 +248,29 @@ export default function App() {
     [currentCourses]
   );
 
+  // 8-Term Cumulative CGPA Estimator handlers
+  const handleSetTermGpa = useCallback((termKey: string, gpa: string) => {
+    setState((prev) => {
+      const next = { ...(prev.termGpas || {}) };
+      if (!gpa || gpa.trim() === '') {
+        delete next[termKey];
+      } else {
+        next[termKey] = gpa;
+      }
+      return {
+        ...prev,
+        termGpas: next,
+      };
+    });
+  }, []);
+
+  const handleSetAllTermGpas = useCallback((nextTermGpas: Record<string, string>) => {
+    setState((prev) => ({
+      ...prev,
+      termGpas: nextTermGpas,
+    }));
+  }, []);
+
   // Target Planner handlers
   const handleSetTargetGpa = useCallback((gpa: number) => {
     setState((prev) => ({ ...prev, targetGpa: gpa }));
@@ -275,6 +298,9 @@ export default function App() {
         return next;
       };
 
+      const nextTermGpas = { ...(prev.termGpas || {}) };
+      delete nextTermGpas[`${prev.level}-${prev.term}`];
+
       return {
         ...prev,
         doneTopics: filterOutPrefix(prev.doneTopics),
@@ -284,6 +310,7 @@ export default function App() {
         attendancePct: filterOutPrefix(prev.attendancePct),
         attendanceDirectMarks: filterOutPrefix(prev.attendanceDirectMarks),
         ctMarks: filterOutPrefix(prev.ctMarks),
+        termGpas: nextTermGpas,
       };
     });
   }, []);
@@ -389,6 +416,9 @@ export default function App() {
               grades={state.grades}
               onSetGrade={handleSetGrade}
               onSetAllGrades={handleSetAllGrades}
+              termGpas={state.termGpas || {}}
+              onSetTermGpa={handleSetTermGpa}
+              onSetAllTermGpas={handleSetAllTermGpas}
               studentName={state.studentName || 'Adam'}
             />
           )}

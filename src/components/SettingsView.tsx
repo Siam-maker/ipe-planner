@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { AppState } from '../types';
 import { STUDENT_AVATARS, getAvatarById, AvatarGraphic } from '../data/avatars';
-import { Footer } from './Footer';
 
 interface SettingsViewProps {
   state: AppState;
@@ -351,9 +350,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       )}
-
-      {/* Footer Attribution Card */}
-      <Footer />
     </div>
   );
 };

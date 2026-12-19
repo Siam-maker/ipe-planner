@@ -15,7 +15,6 @@ import {
 } from '../utils/calculator';
 import { exportElementToPdf } from '../utils/pdfExport';
 import { DownloadPdfButton } from './DownloadPdfButton';
-import { Footer } from './Footer';
 
 interface MarksCalculatorViewProps {
   level: number;
@@ -478,8 +477,6 @@ export const MarksCalculatorView: React.FC<MarksCalculatorViewProps> = ({
           </div>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 };

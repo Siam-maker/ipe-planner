@@ -4,7 +4,7 @@ import {
   CourseStrength,
   TopicStatus,
 } from '../types';
-import { GRADES, getCourseKey, getTopicKey } from '../data/curriculum';
+import { GRADES, getCoursesForTerm, getCourseKey, getTopicKey } from '../data/curriculum';
 
 export function isTopicCompleted(
   status: TopicStatus | undefined,
@@ -854,3 +854,132 @@ export function getSpacedRevisionReminders(
 
   return reminders.sort((a, b) => b.daysElapsed - a.daysElapsed);
 }
+
+export interface TermDefinition {
+  key: string; // e.g. '1-1'
+  level: number;
+  term: number;
+  shortLabel: string; // e.g. 'L1-T1'
+  label: string; // e.g. 'Level 1 · Term I'
+  gradedCredits: number;
+}
+
+export const ALL_TERM_DEFS: TermDefinition[] = [1, 2, 3, 4].flatMap((level) =>
+  [1, 2].map((term) => {
+    const courses = getCoursesForTerm(level, term);
+    const gradedCredits =
+      Math.round(
+        courses.filter((c) => !c.notGraded).reduce((sum, c) => sum + c.credits, 0) * 100
+      ) / 100;
+    return {
+      key: `${level}-${term}`,
+      level,
+      term,
+      shortLabel: `L${level}-T${term}`,
+      label: `Level ${level} · Term ${term === 1 ? 'I' : 'II'}`,
+      gradedCredits,
+    };
+  })
+);
+
+export type CgpaWeightMode = 'weighted' | 'equal';
+
+export interface TermCgpaRow {
+  key: string;
+  level: number;
+  term: number;
+  shortLabel: string;
+  label: string;
+  gradedCredits: number;
+  gpa: number | null; // null if excluded / empty
+  qualityPoints: number;
+}
+
+export interface CumulativeCgpaResult {
+  cgpa: number | null;
+  weightMode: CgpaWeightMode;
+  includedTermsCount: number;
+  includedCredits: number;
+  totalProgramCredits: number;
+  totalQualityPoints: number;
+  standing: string;
+  honorsEligible: boolean;
+  rows: TermCgpaRow[];
+}
+
+export function calculateCumulativeCgpa(
+  termGpas: Record<string, string | number | undefined>,
+  weightMode: CgpaWeightMode = 'weighted'
+): CumulativeCgpaResult {
+  let includedTermsCount = 0;
+  let includedCredits = 0;
+  let totalProgramCredits = 0;
+  let totalQualityPoints = 0;
+  let equalSum = 0;
+
+  const rows: TermCgpaRow[] = ALL_TERM_DEFS.map((def) => {
+    totalProgramCredits += def.gradedCredits;
+    const raw = termGpas[def.key];
+    let gpa: number | null = null;
+
+    if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
+      const parsed = Number(raw);
+      if (!isNaN(parsed) && isFinite(parsed)) {
+        gpa = Math.round(Math.max(0, Math.min(4, parsed)) * 100) / 100;
+      }
+    }
+
+    const qualityPoints = gpa !== null ? Math.round(gpa * def.gradedCredits * 100) / 100 : 0;
+
+    if (gpa !== null) {
+      includedTermsCount++;
+      includedCredits += def.gradedCredits;
+      totalQualityPoints += gpa * def.gradedCredits;
+      equalSum += gpa;
+    }
+
+    return {
+      key: def.key,
+      level: def.level,
+      term: def.term,
+      shortLabel: def.shortLabel,
+      label: def.label,
+      gradedCredits: def.gradedCredits,
+      gpa,
+      qualityPoints,
+    };
+  });
+
+  const cgpa =
+    includedTermsCount === 0
+      ? null
+      : weightMode === 'equal'
+      ? equalSum / includedTermsCount
+      : includedCredits > 0
+      ? totalQualityPoints / includedCredits
+      : null;
+
+  const roundedCgpa = cgpa !== null ? Math.round(cgpa * 100) / 100 : null;
+
+  let standing = 'Enter term GPAs to calculate';
+  if (roundedCgpa !== null) {
+    if (roundedCgpa >= 3.75) standing = 'First Class with Honors';
+    else if (roundedCgpa >= 3.0) standing = 'First Class';
+    else if (roundedCgpa >= 2.25) standing = 'Second Class';
+    else if (roundedCgpa >= 2.0) standing = 'Pass Standing';
+    else standing = 'Below Pass Threshold';
+  }
+
+  return {
+    cgpa: roundedCgpa,
+    weightMode,
+    includedTermsCount,
+    includedCredits: Math.round(includedCredits * 100) / 100,
+    totalProgramCredits: Math.round(totalProgramCredits * 100) / 100,
+    totalQualityPoints: Math.round(totalQualityPoints * 100) / 100,
+    standing,
+    honorsEligible: roundedCgpa !== null && roundedCgpa >= 3.75,
+    rows,
+  };
+}
+
